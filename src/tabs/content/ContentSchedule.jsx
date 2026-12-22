@@ -71,7 +71,9 @@ export default function ContentSchedule({ items, pillars, onUpdate, onOpen }) {
     if (item && item.postDate !== next) onUpdate(item.id, 'postDate', next)
   }
 
-  const unscheduled = items.filter(i => !i.postDate && i.status !== 'Posted')
+  const undated = items.filter(i => !i.postDate && i.status !== 'Posted')
+  const edited = undated.filter(i => i.status === 'Edited')
+  const unscheduled = undated.filter(i => i.status !== 'Edited')
   const upNext = items
     .filter(i => i.postDate >= today && i.status !== 'Posted')
     .sort((a, b) => a.postDate.localeCompare(b.postDate))
@@ -105,9 +107,12 @@ export default function ContentSchedule({ items, pillars, onUpdate, onOpen }) {
 
         <div className="cs-side-col">
           <Tray>
+            <h4>Edited · {edited.length}</h4>
+            {edited.length === 0 && <p>No edited ideas waiting for a date.</p>}
+            {edited.map(i => <Chip key={i.id} item={i} pillars={pillars} onOpen={open} />)}
             <h4>Unscheduled · {unscheduled.length}</h4>
             {unscheduled.map(i => <Chip key={i.id} item={i} pillars={pillars} onOpen={open} />)}
-            <p>{unscheduled.length ? 'Drag an idea onto a day. Drag it back here to unschedule.' : 'Everything has a post date. Drag a chip here to unschedule it.'}</p>
+            <p>{undated.length ? 'Drag an idea onto a day. Drag it back here to unschedule.' : 'Everything has a post date. Drag a chip here to unschedule it.'}</p>
           </Tray>
           <div className="cs-side">
             <h4>Up next</h4>
