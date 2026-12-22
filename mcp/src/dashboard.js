@@ -89,15 +89,18 @@ export function createDashboard(readAll) {
     async habitProgress({ date, weeks }) {
       const lastMonday = mondayOf(date)
       const firstMonday = addDays(lastMonday, -7 * (weeks - 1))
-      const [habits, logs] = await Promise.all([
+      const [habits, logs, items] = await Promise.all([
         readAll('habits', ['sort_order', 'id']),
         readAll('habit_logs', ['habit_id', 'week_start', 'day_index'],
           query => query.gte('week_start', firstMonday).lte('week_start', lastMonday)),
+        readAll('content_items', ['sort_order', 'id']),
       ])
       const checked = new Set(logs.map(l => `${l.habit_id}_${addDays(l.week_start, l.day_index)}`))
-      // Same rule as the app: a gym day also counts as physical exercise.
+      // Same rules as the app: a gym day counts as physical exercise, a posted idea as posted content.
+      const posted = new Set(items.filter(c => c.status === 'Posted').map(c => c.post_date))
       const gym = habits.find(h => /^gym\b/i.test(h.name))
       const isDone = (habit, day) => checked.has(`${habit.id}_${day}`)
+        || (/post content/i.test(habit.name) && posted.has(day))
         || Boolean(gym && /physical exercise/i.test(habit.name) && checked.has(`${gym.id}_${day}`))
       const mondays = Array.from({ length: weeks }, (_, i) => addDays(firstMonday, 7 * i))
       return {

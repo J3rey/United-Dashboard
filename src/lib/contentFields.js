@@ -46,6 +46,12 @@ export function todayISO(now = new Date()) {
   return toISODate(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
+// Marking an undated idea as Posted records today as its post date.
+export function withPostDate(item, changes, today = todayISO()) {
+  const posting = changes.status === 'Posted' && item.status !== 'Posted'
+  return posting && !item.postDate && !('postDate' in changes) ? { ...changes, postDate: today } : changes
+}
+
 export function monthGrid(year, month) {
   // Pads the grid with the neighbouring months' days so there are no blank cells.
   const lead = new Date(year, month, 1).getDay()

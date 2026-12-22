@@ -5,10 +5,10 @@ import { dateString } from '../lib/format';
 import type { Habit } from '../lib/types';
 import { colors, fonts, numbers } from '../theme';
 const DAY_W=44, GAP=5, SPAN=84; // days back from today, matches changeDay's floor
-export function WeekStrip({selected,habits,allHabits,checks,onSelect}:{selected:string;habits:Habit[];allHabits:Habit[];checks:Record<string,boolean>;onSelect:(date:string)=>void}) {
+export function WeekStrip({selected,habits,allHabits,checks,posted,onSelect}:{selected:string;habits:Habit[];allHabits:Habit[];checks:Record<string,boolean>;posted:ReadonlySet<string>;onSelect:(date:string)=>void}) {
  const today=dateString(), scroll=useRef<ScrollView>(null), [width,setWidth]=useState(0);
  const dates=useMemo(()=>Array.from({length:SPAN+1},(_,i)=>{const d=new Date(today+'T12:00:00');d.setDate(d.getDate()-SPAN+i);return dateString(d);}),[today]);
- const counts=useMemo(()=>satisfiedCounts(dates,habits,allHabits,checks),[dates,habits,allHabits,checks]);
+ const counts=useMemo(()=>satisfiedCounts(dates,habits,allHabits,checks,posted),[dates,habits,allHabits,checks,posted]);
  const index=dates.indexOf(selected), total=habits.length;
  useEffect(()=>{if(width&&index>=0)scroll.current?.scrollTo({x:Math.max(0,index*(DAY_W+GAP)-width/2+DAY_W/2),animated:true});},[index,width]);
  return <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} decelerationRate="normal" onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{flexGrow:0,marginBottom:15}} contentContainerStyle={styles.strip}>{dates.map((date,i)=><Day key={date} date={date} on={date===selected} pip={counts[i]===total?2:counts[i]?1:0} onSelect={onSelect}/>)}</ScrollView>;

@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import type { Debt } from '../lib/types';
 let mockUser: { id: string } | null = { id: 'account-a' };
 jest.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('../lib/db', () => ({ fetchAll: jest.fn(), deleteTransaction: jest.fn(), insertDebt: jest.fn(), updateDebt: jest.fn(), deleteDebt: jest.fn() }));
+jest.mock('../lib/db', () => ({ fetchAll: jest.fn(), deleteTransaction: jest.fn(), insertDebt: jest.fn(), updateDebt: jest.fn(), deleteDebt: jest.fn(), updateContentItem: jest.fn() }));
 jest.mock('../lib/nativeDb', () => ({ insertOrderedTransaction: jest.fn() }));
 function Wrapper({ children }: { children: ReactNode }) { return <DataProvider><ActionsProvider>{children}</ActionsProvider></DataProvider>; }
 function useSubject() { return { actions: useActions(), data: useData() }; }
@@ -165,5 +165,18 @@ test('demo debt save edit resolve and delete never write to the backend', async 
   expect(db.insertDebt).not.toHaveBeenCalled();
   expect(db.updateDebt).not.toHaveBeenCalled();
   expect(db.deleteDebt).not.toHaveBeenCalled();
+  jest.useRealTimers();
+});
+test('marking an undated idea Posted saves today as its post date', async () => {
+  const { result } = await renderHook(useSubject, { wrapper: Wrapper });
+  await waitFor(() => expect(result.current.data.loading).toBe(false));
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date(2026, 11, 22, 23, 30));
+  const [idea, legacy] = [defaultState.content.find(row => row.status !== 'Posted' && !row.postDate)!, defaultState.content.find(row => row.status === 'Posted')!];
+  await act(async () => { expect(await result.current.actions.editIdea(idea.id, { status: 'Posted' })).toBe(true); });
+  expect(result.current.data.state.content.find(row => row.id === idea.id)).toMatchObject({ status: 'Posted', postDate: '2026-12-22' });
+  expect(db.updateContentItem).toHaveBeenLastCalledWith(idea.id, { status: 'Posted', postDate: '2026-12-22' });
+  await act(async () => { await result.current.actions.editIdea(legacy.id, { status: 'Posted' }); });
+  expect(result.current.data.state.content.find(row => row.id === legacy.id)?.postDate).toBe('');
   jest.useRealTimers();
 });

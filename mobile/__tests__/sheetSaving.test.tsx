@@ -6,6 +6,8 @@ import type { TextInputProps } from 'react-native';
 jest.mock('../components/sheets/PillarSheet', () => ({ PillarSheet: () => null }));
 const mockEdit = jest.fn<Promise<boolean>, [string | number, object]>();
 jest.mock('../hooks/useActions', () => ({ useActions: () => ({ editIdea: mockEdit, editExpense: mockEdit, editHabit: mockEdit, busy: false }) }));
+let mockEmail = 'someone@example.com';
+jest.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { email: mockEmail } }) }));
 jest.mock('../hooks/useAppData', () => ({ useData: () => ({ state: { pillars: [] } }) }));
 jest.mock('../hooks/usePrefs', () => ({ usePrefs: () => ({}) }));
 jest.mock('../components/ui', () => {
@@ -35,4 +37,10 @@ test('dismissal saves a focused habit rename', async () => {
  await act(async () => fireEvent.press(screen.getByText('Dismiss sheet')));
  expect(mockEdit).toHaveBeenCalledWith(3, { name: 'Jog' });
  expect(close).toHaveBeenCalledTimes(1);
+});
+test.each([['jeremiayo@gmail.com', 'Gym x3', false], ['jeremiayo@gmail.com', 'Run', true], ['someone@example.com', 'Gym x3', true]])('%s can remove %s: %s', async (email, name, removable) => {
+ mockEmail = email;
+ const screen = await render(<HabitActionsSheet habit={{ id: 3, name, goal: 3, daily: false, type: 'weekly' }} count={0} onClose={jest.fn()}/>);
+ expect(Boolean(screen.queryByText('Archive'))).toBe(removable);
+ expect(Boolean(screen.queryByText('Delete habit'))).toBe(removable);
 });

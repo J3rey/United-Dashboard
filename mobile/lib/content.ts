@@ -19,6 +19,8 @@ export function contentChangesToRow(changes:ContentChanges):Partial<ContentRow> 
  if('script' in changes)row.script=changes.script||null;
  return row;
 }
+// Marking an undated idea as Posted records today as its post date.
+export function withPostDate(item:ContentItem,changes:ContentChanges):ContentChanges {const posting=changes.status==='Posted'&&item.status!=='Posted';return posting&&!item.postDate&&!('postDate' in changes)?{...changes,postDate:dateString()}:changes;}
 export function monthGrid(year:number,month:number) {const lead=new Date(year,month,1).getDay(),days=new Date(year,month+1,0).getDate(),total=Math.ceil((lead+days)/7)*7;return Array.from({length:total},(_,i)=>dateString(new Date(year,month,1-lead+i)));}
 function parseRef(url:string) {
  const raw=url.trim();if(!raw||/\s/.test(raw))return null;

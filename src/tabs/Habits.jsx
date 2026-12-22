@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import * as db from '../services/db.js'
+import { isAutoChecked, isProtectedHabit, postedDates } from '../lib/habits.js'
 
 let _nextId = 400
 const uid = () => _nextId++
@@ -32,11 +33,9 @@ export default function Habits({ state, setState, user, isDemo }) {
 
   const dates = getWeekDates(state.habitWeekOffset)
 
-  // Ticking Gym auto-ticks Physical exercise (faint, not manually toggleable)
-  const gymHabit = state.habits.find(h => /^gym\b/i.test(h.name))
-  const peHabit  = state.habits.find(h => /physical exercise/i.test(h.name))
-  const isAuto = (habitId, date) =>
-    !!(peHabit && gymHabit && habitId === peHabit.id && state.habitChecks[`${gymHabit.id}_${date}`])
+  // Auto ticks show faint and can't be toggled by hand
+  const posted = postedDates(state.content)
+  const isAuto = (habitId, date) => isAutoChecked(habitId, date, state.habits, state.habitChecks, posted)
   const isChecked = (habitId, date) => !!state.habitChecks[`${habitId}_${date}`] || isAuto(habitId, date)
 
   const startLabel = new Date(dates[0] + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
@@ -142,12 +141,14 @@ export default function Habits({ state, setState, user, isDemo }) {
             }}
             onBlur={ev => commitName(h, ev.currentTarget)}
           >{h.name}</span>
-          <button
-            className="del-btn"
-            onClick={() => setArchived(h.id, true)}
-            title="Archive"
-            style={{ marginLeft: '6px', fontSize: '11px' }}
-          >×</button>
+          {!isProtectedHabit(h, user) && (
+            <button
+              className="del-btn"
+              onClick={() => setArchived(h.id, true)}
+              title="Archive"
+              style={{ marginLeft: '6px', fontSize: '11px' }}
+            >×</button>
+          )}
         </div>
         {dates.map(d => {
           const auto = isAuto(h.id, d)

@@ -21,7 +21,7 @@ import { PILLAR_COLORS } from '../constants/index.js'
 import * as db from '../services/db.js'
 import ContentDrawer from './content/ContentDrawer.jsx'
 import ContentSchedule from './content/ContentSchedule.jsx'
-import { formatPostDate } from '../lib/contentFields.js'
+import { formatPostDate, todayISO, withPostDate } from '../lib/contentFields.js'
 
 let _nextId = 500
 const uid = () => _nextId++
@@ -298,11 +298,12 @@ export default function Content({ state, setState, user, isDemo }) {
   }
 
   function updateContent(id, field, val) {
+    const changes = withPostDate(state.content.find(c => c.id === id), { [field]: val })
     setState(prev => ({
       ...prev,
-      content: prev.content.map(c => c.id === id ? { ...c, [field]: val } : c),
+      content: prev.content.map(c => c.id === id ? { ...c, ...changes } : c),
     }))
-    if (!isDemo) db.updateContentItem(id, { [field]: val }).catch(console.error)
+    if (!isDemo) db.updateContentItem(id, changes).catch(console.error)
   }
 
   async function deleteContent(id) {
@@ -321,7 +322,7 @@ export default function Content({ state, setState, user, isDemo }) {
     if (!newIdea.trim()) return
     const pillarId = resolvePillarId(state.pillars, newPillar)
     if (!pillarId) return
-    const item = { idea: newIdea.trim(), pillarId, status: newStatus, notes: newNotes, postDate: newDate, refUrl: '', twist: '', origScript: '', script: '' }
+    const item = { idea: newIdea.trim(), pillarId, status: newStatus, notes: newNotes, postDate: newDate || (newStatus === 'Posted' ? todayISO() : ''), refUrl: '', twist: '', origScript: '', script: '' }
     if (isDemo) {
       setState(prev => ({ ...prev, content: [...prev.content, { id: uid(), ...item }] }))
     } else {

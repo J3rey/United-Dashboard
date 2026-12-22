@@ -4,6 +4,7 @@ import { useAuth } from './useAuth';
 import { useData } from './useAppData';
 import * as db from '../lib/db';
 import * as native from '../lib/nativeDb';
+import { withPostDate } from '../lib/content';
 import { dateString } from '../lib/format';
 import { insertByDate, insertExpenseBeforeEnd, sortRowsByDate } from '../lib/finance';
 import type { AppState, ContentChanges, ContentItem, Debt, DebtChanges, Expense, Habit, HabitChanges, Id, Income, IncomeChanges, Pillar, Transaction, TransactionChanges } from '../lib/types';
@@ -149,8 +150,9 @@ function useActionState() {
       if (owner.current === account) data.setState(s => ({ ...s, content: s.content.map(row => row.id === entry.id ? { ...row, id } : row) }));
     }, 'Couldn’t save that idea. Tap to retry.', () => { void saveIdea(values); });
   }
-  async function editIdea(id: Id, changes: ContentChanges) {
+  async function editIdea(id: Id, edits: ContentChanges) {
     const original = stateRef.current.content.find(row => row.id === id); if (!original) return false;
+    const changes = withPostDate(original, edits);
     return commit(s => ({ ...s, content: s.content.map(row => row.id === id ? { ...row, ...changes } : row) }), s => ({ ...s, content: s.content.map(row => row.id === id ? original : row) }), async () => { await db.updateContentItem(id, changes); }, 'Couldn’t save that idea. Tap to retry.', () => { void editIdea(id, changes); });
   }
   function deleteIdea(id: Id) { const before = stateRef.current.content; delayedDelete('Idea deleted', s => ({ ...s, content: s.content.filter(row => row.id !== id) }), s => ({ ...s, content: restoreRows(s.content, before, new Set([id])) }), async () => { await db.deleteContentItem(id); }); }
