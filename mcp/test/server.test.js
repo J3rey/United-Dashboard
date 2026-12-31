@@ -36,11 +36,15 @@ const TABLES = {
     { id: 2, name: 'Physical exercise', is_daily: false, goal: 3, archived: null },
     { id: 4, name: 'Post content', is_daily: true, goal: 7, archived: false },
     { id: 3, name: 'Old habit', is_daily: true, goal: 7, archived: true },
+    { id: 5, name: 'Desserts', type: 'limit', is_daily: false, goal: 1, archived: false },
   ],
   habit_logs: [
     { habit_id: 1, week_start: '2026-12-14', day_index: 0 },
     { habit_id: 1, week_start: '2026-12-14', day_index: 6 },
     { habit_id: 2, week_start: '2026-12-14', day_index: 2 },
+    { habit_id: 5, week_start: '2026-12-07', day_index: 0 },
+    { habit_id: 5, week_start: '2026-12-14', day_index: 0 },
+    { habit_id: 5, week_start: '2026-12-14', day_index: 1 },
   ],
   content_pillars: [{ id: 'p1', name: 'Startup' }],
   content_items: [
@@ -132,9 +136,16 @@ test('list_debts shows open debts by default', async () => {
 
 test('habit_progress maps week days to dates and counts gym as exercise', async () => {
   const { habits } = await call('habit_progress', { date: '2026-12-20' })
-  assert.deepEqual(habits.map(h => h.name), ['Gym', 'Physical exercise', 'Post content'])
+  assert.deepEqual(habits.map(h => h.name), ['Gym', 'Physical exercise', 'Post content', 'Desserts'])
   assert.deepEqual(habits[0].weeks, [{ week_starting: '2026-12-14', days_done: 2, goal_met: true, dates_done: ['2026-12-14', '2026-12-20'] }])
   assert.deepEqual(habits[1].weeks[0].dates_done, ['2026-12-14', '2026-12-16', '2026-12-20'])
+})
+
+test('habit_progress meets a weekly limit by staying at or under it', async () => {
+  const { habits } = await call('habit_progress', { date: '2026-12-20', weeks: 2 })
+  const desserts = habits.find(h => h.name === 'Desserts')
+  assert.equal(desserts.type, 'limit')
+  assert.deepEqual(desserts.weeks.map(w => [w.days_done, w.goal_met]), [[1, true], [2, false]])
 })
 
 test('habit_progress counts a posted idea as posted content', async () => {

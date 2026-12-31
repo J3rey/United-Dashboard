@@ -59,7 +59,7 @@ tool('list_debts',
   dashboard.listDebts)
 
 tool('habit_progress',
-  'Which days each active habit was done and whether its weekly goal was met. Weeks run Monday to Sunday.',
+  'Which days each active habit was done and whether its weekly goal was met. A "limit" habit is something to have at most that many days a week, so its goal is met at or under the number. Weeks run Monday to Sunday.',
   {
     date: date.optional().describe('Any day in the latest week to show, YYYY-MM-DD. Defaults to today'),
     weeks: z.number().int().min(1).max(26).default(1).describe('How many weeks to show, ending with that week'),

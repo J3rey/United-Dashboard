@@ -106,11 +106,12 @@ export function createDashboard(readAll) {
       return {
         habits: habits.filter(h => !h.archived).map(h => {
           const goal = h.is_daily ? 7 : h.goal
+          const isLimit = !h.is_daily && h.type === 'limit'
           return {
-            id: h.id, name: h.name, type: h.is_daily ? 'daily' : 'weekly', goal_days_per_week: goal,
+            id: h.id, name: h.name, type: h.is_daily ? 'daily' : isLimit ? 'limit' : 'weekly', goal_days_per_week: goal,
             weeks: mondays.map(monday => {
               const done = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter(day => isDone(h, day))
-              return { week_starting: monday, days_done: done.length, goal_met: done.length >= goal, dates_done: done }
+              return { week_starting: monday, days_done: done.length, goal_met: isLimit ? done.length <= goal : done.length >= goal, dates_done: done }
             }),
           }
         }),
