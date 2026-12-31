@@ -1252,6 +1252,21 @@ tr.ev-end-row td {
   background: var(--blue);
   border-color: var(--blue);
 }
+.cb.limit-checked {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.cb.limit-over {
+  background: var(--red);
+  border-color: var(--red);
+}
+.cb.future {
+  opacity: 0.4;
+  cursor: default;
+}
+.cb.future:hover {
+  border-color: var(--border2);
+}
 .cb.auto-checked {
   opacity: 0.4;
   cursor: default;
@@ -1269,11 +1284,12 @@ tr.ev-end-row td {
   stroke-linejoin: round;
 }
 .habit-completion {
-  padding: 10px 12px;
+  padding: 10px 4px;
   text-align: center;
 }
 .completion-badge {
   display: inline-block;
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 11px;
@@ -1290,6 +1306,20 @@ tr.ev-end-row td {
 .completion-empty {
   background: var(--surface2);
   color: var(--text3);
+}
+.completion-over {
+  background: #fbeceb;
+  color: var(--red);
+}
+.streak-flame {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  vertical-align: -1px;
+  margin-right: 3px;
 }
 .progress-item {
   margin-bottom: 12px;

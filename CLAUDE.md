@@ -47,7 +47,7 @@ npm run dev
 
 - **Calendar** — month/week/day views, add/delete events, upcoming events sidebar
 - **Finance** — expense tracking, income, category + month filters, donut + stacked bar charts, currency converter, event headers/grouping
-- **Habits** — weekly habit tracker, weekly-goal vs daily-tracking types, progress bar sidebar
+- **Habits** — weekly habit tracker, weekly-goal, daily-tracking (with streaks) and weekly-limit types, progress bar sidebar
 - **Content** — content idea pipeline, pillar management with colours, status workflow (Idea → Scripted → Filmed → Edited → Posted), collapse archived posts
 
 ## Notes

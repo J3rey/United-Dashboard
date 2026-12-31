@@ -8,7 +8,7 @@ Live demo: [united-dashboard.vercel.app](https://united-dashboard.vercel.app/)
 
 - **Calendar** — Month, week, and day views with event management and an upcoming events sidebar
 - **Finance** — Expense and income tracking with category/month filters, donut and stacked bar charts, and a currency converter
-- **Habits** — Weekly habit tracker supporting both weekly-goal and daily-tracking types, with a progress bar sidebar
+- **Habits** — Weekly habit tracker supporting weekly goals, daily tracking with streaks, and weekly limits, with a progress bar sidebar
 - **Content** — Content idea pipeline with pillar management, status workflow (Idea → Scripted → Filmed → Edited → Posted), and archiving
 
 ## Tech Stack

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import * as db from '../services/db.js'
-import { isAutoChecked, isProtectedHabit, postedDates } from '../lib/habits.js'
+import { dayStreak, habitKind, isAutoChecked, isProtectedHabit, limitStatus, postedDates } from '../lib/habits.js'
 
 let _nextId = 400
 const uid = () => _nextId++
@@ -25,6 +25,14 @@ const CheckIcon = () => (
   </svg>
 )
 
+const FlameIcon = () => (
+  <svg className="streak-flame" viewBox="0 0 24 24">
+    <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 2-2 1-6 2-9.500z" />
+  </svg>
+)
+
+const LIMIT_BADGE = { under: 'completion-done', at: 'completion-partial', over: 'completion-over' }
+
 export default function Habits({ state, setState, user, isDemo }) {
   const [habitType, setHabitType] = useState('weekly')
   const [nameInput, setNameInput] = useState('')
@@ -32,6 +40,7 @@ export default function Habits({ state, setState, user, isDemo }) {
   const [archivedOpen, setArchivedOpen] = useState(false)
 
   const dates = getWeekDates(state.habitWeekOffset)
+  const today = toDs(new Date())
 
   // Auto ticks show faint and can't be toggled by hand
   const posted = postedDates(state.content)
@@ -88,7 +97,7 @@ export default function Habits({ state, setState, user, isDemo }) {
   async function addHabit() {
     if (!nameInput.trim()) return
     const isDai = habitType === 'daily'
-    const habit = { name: nameInput.trim(), type: habitType, goal: isDai ? 7 : goalInput, daily: isDai }
+    const habit = { name: nameInput.trim(), type: habitType, goal: isDai ? 7 : Math.min(7, Math.max(1, goalInput)), daily: isDai }
     if (isDemo) {
       setState(prev => ({ ...prev, habits: [...prev.habits, { id: uid(), ...habit }] }))
     } else {
@@ -98,34 +107,50 @@ export default function Habits({ state, setState, user, isDemo }) {
     setNameInput('')
   }
 
+  function renderGoal(h, title) {
+    return (
+      <span
+        suppressContentEditableWarning contentEditable
+        style={{ cursor: 'text', outline: 'none' }}
+        title={title}
+        onKeyDown={ev => {
+          if (ev.key === 'Enter')  { ev.preventDefault(); ev.currentTarget.blur(); return }
+          if (ev.key === 'Escape') { ev.currentTarget.textContent = h.goal; ev.currentTarget.blur(); return }
+          if (ev.ctrlKey || ev.metaKey) return
+          if (/^(Arrow|Backspace|Delete|Tab|Home|End)/.test(ev.key)) return
+          if (!/^[1-7]$/.test(ev.key)) { ev.preventDefault(); return }
+          const selLen = window.getSelection()?.toString().length || 0
+          if (ev.currentTarget.textContent.length - selLen >= 1) ev.preventDefault()
+        }}
+        onBlur={ev => commitGoal(h, ev.currentTarget)}
+      >{h.goal}</span>
+    )
+  }
+
   function renderHabitRow(h) {
     const count = dates.filter(d => isChecked(h.id, d)).length
+    const kind = habitKind(h)
+    const limit = limitStatus(count, h.goal)
+    const checkedClass = kind === 'daily' ? 'daily-checked' : kind === 'weekly' ? 'checked' : limit.level === 'over' ? 'limit-over' : 'limit-checked'
 
     let completion
-    if (!h.daily) {
+    if (kind === 'weekly') {
       const cls = count >= h.goal ? 'completion-done' : count > 0 ? 'completion-partial' : 'completion-empty'
       completion = (
         <span className={'completion-badge ' + cls}>
           <span style={{ pointerEvents: 'none', userSelect: 'none' }}>{count}/</span>
-          <span
-            suppressContentEditableWarning contentEditable
-            style={{ cursor: 'text', outline: 'none' }}
-            title="Weekly target"
-            onKeyDown={ev => {
-              if (ev.key === 'Enter')  { ev.preventDefault(); ev.currentTarget.blur(); return }
-              if (ev.key === 'Escape') { ev.currentTarget.textContent = h.goal; ev.currentTarget.blur(); return }
-              if (ev.ctrlKey || ev.metaKey) return
-              if (/^(Arrow|Backspace|Delete|Tab|Home|End)/.test(ev.key)) return
-              if (!/^[1-7]$/.test(ev.key)) { ev.preventDefault(); return }
-              const selLen = window.getSelection()?.toString().length || 0
-              if (ev.currentTarget.textContent.length - selLen >= 1) ev.preventDefault()
-            }}
-            onBlur={ev => commitGoal(h, ev.currentTarget)}
-          >{h.goal}</span>
+          {renderGoal(h, 'Weekly target')}
+        </span>
+      )
+    } else if (kind === 'daily') {
+      const streak = dayStreak(d => isChecked(h.id, d), dates[6] < today ? dates[6] : today, today)
+      completion = (
+        <span className={'completion-badge ' + (streak ? 'completion-done' : 'completion-empty')}>
+          {streak > 0 && <FlameIcon />}{streak} {streak === 1 ? 'day' : 'days'}
         </span>
       )
     } else {
-      completion = <span style={{ fontSize: '11px', color: 'var(--text3)' }}>{count}/7</span>
+      completion = <span className={'completion-badge ' + LIMIT_BADGE[limit.level]}>{limit.label}</span>
     }
 
     return (
@@ -153,10 +178,11 @@ export default function Habits({ state, setState, user, isDemo }) {
         {dates.map(d => {
           const auto = isAuto(h.id, d)
           const checked = isChecked(h.id, d)
-          const cls = (checked ? (h.daily ? 'cb daily-checked' : 'cb checked') : 'cb') + (auto ? ' auto-checked' : '')
+          const locked = d > today && !checked
+          const cls = 'cb' + (checked ? ' ' + checkedClass : '') + (auto ? ' auto-checked' : '') + (locked ? ' future' : '')
           return (
             <div key={d} className="habit-check">
-              <div className={cls} onClick={() => toggleHabit(h.id, d)}>
+              <div className={cls} onClick={() => !locked && toggleHabit(h.id, d)}>
                 {checked && <CheckIcon />}
               </div>
             </div>
@@ -169,9 +195,10 @@ export default function Habits({ state, setState, user, isDemo }) {
 
   const live     = state.habits.filter(h => !h.archived)
   const archived = state.habits.filter(h => h.archived)
-  const weekly = live.filter(h => !h.daily)
-  const daily  = live.filter(h => h.daily)
-  const habitsInDisplayOrder = [...weekly, ...daily]
+  const weekly = live.filter(h => habitKind(h) === 'weekly')
+  const daily  = live.filter(h => habitKind(h) === 'daily')
+  const limits = live.filter(h => habitKind(h) === 'limit')
+  const habitsInDisplayOrder = [...weekly, ...daily, ...limits]
 
   return (
     <div className="panel">
@@ -222,6 +249,16 @@ export default function Habits({ state, setState, user, isDemo }) {
               </>
             )}
 
+            {/* Weekly limits section */}
+            {limits.length > 0 && (
+              <>
+                <div className="habit-row" style={{ background: 'var(--surface2)' }}>
+                  <div className="habit-section-label">Weekly Limits</div>
+                </div>
+                {limits.map(h => renderHabitRow(h))}
+              </>
+            )}
+
             {/* Archived section */}
             {archived.length > 0 && (
               <>
@@ -254,12 +291,15 @@ export default function Habits({ state, setState, user, isDemo }) {
             {habitsInDisplayOrder.map(h => {
               const count = dates.filter(d => isChecked(h.id, d)).length
               const pct = Math.round((count / h.goal) * 100)
-              const color = h.daily ? 'var(--blue)' : count >= h.goal ? 'var(--green)' : 'var(--accent)'
+              const kind = habitKind(h)
+              const color = kind === 'daily' ? 'var(--blue)'
+                : kind === 'limit' ? (count > h.goal ? 'var(--red)' : 'var(--amber)')
+                : count >= h.goal ? 'var(--green)' : 'var(--accent)'
               return (
                 <div key={h.id} className="progress-item">
                   <div className="progress-label">
                     <span style={{ fontSize: '12px' }}>{h.name}</span>
-                    <span style={{ fontSize: '11px', color: 'var(--text3)' }}>{count}/{h.goal}</span>
+                    <span style={{ fontSize: '11px', color: 'var(--text3)' }}>{count}/{kind === 'limit' ? <>{renderGoal(h, 'Weekly max')} max</> : h.goal}</span>
                   </div>
                   <div className="progress-bar-wrap">
                     <div className="progress-bar" style={{ width: `${Math.min(pct, 100)}%`, background: color }} />
@@ -285,14 +325,15 @@ export default function Habits({ state, setState, user, isDemo }) {
             </div>
             <div style={{ marginBottom: '8px' }}>
               <label style={{ display: 'block', fontSize: '11px', color: 'var(--text3)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Type</label>
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                 <button className={'goal-type-btn' + (habitType === 'weekly' ? ' active' : '')} onClick={() => setHabitType('weekly')}>Weekly goal</button>
                 <button className={'goal-type-btn' + (habitType === 'daily'  ? ' active' : '')} onClick={() => setHabitType('daily')}>Daily track</button>
+                <button className={'goal-type-btn' + (habitType === 'limit'  ? ' active' : '')} onClick={() => setHabitType('limit')}>Weekly limit</button>
               </div>
             </div>
-            {habitType === 'weekly' && (
+            {habitType !== 'daily' && (
               <div style={{ marginBottom: '8px' }}>
-                <label style={{ display: 'block', fontSize: '11px', color: 'var(--text3)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Times per week</label>
+                <label style={{ display: 'block', fontSize: '11px', color: 'var(--text3)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{habitType === 'limit' ? 'Max per week' : 'Times per week'}</label>
                 <input
                   className="form-input"
                   type="number"

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isAutoChecked, isProtectedHabit, postedDates } from './habits.js'
+import { dayStreak, habitKind, isAutoChecked, isProtectedHabit, limitStatus, postedDates } from './habits.js'
 import { withPostDate } from './contentFields.js'
 
 const habits = [
@@ -40,4 +40,34 @@ describe('withPostDate', () => {
     expect(withPostDate({ ...idea, status: 'Posted' }, { status: 'Posted' }, '2026-12-22')).toEqual({ status: 'Posted' })
     expect(withPostDate(idea, { notes: 'x' }, '2026-12-22')).toEqual({ notes: 'x' })
   })
+})
+
+describe('dayStreak', () => {
+  const streak = (days, end, today = '2026-12-31') => dayStreak(d => days.includes(d), end, today)
+  it('counts back across weeks and leaves an unticked today alone', () => {
+    const days = ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30']
+    expect(streak(days, '2026-12-31')).toBe(5)
+    expect(streak([...days, '2026-12-31'], '2026-12-31')).toBe(6)
+  })
+  it('resets after a missed past day', () => {
+    expect(streak(['2026-12-28', '2026-12-29'], '2026-12-31')).toBe(0)
+    expect(streak(['2026-12-28', '2026-12-30'], '2026-12-31')).toBe(1)
+  })
+  it('shows a past week as it stood, and crosses a year', () => {
+    expect(streak(['2026-12-19', '2026-12-20', '2026-12-30'], '2026-12-20')).toBe(2)
+    expect(streak(['2026-12-19'], '2026-12-20')).toBe(0)
+    expect(streak(['2026-12-31', '2027-01-01'], '2027-01-01', '2027-01-01')).toBe(2)
+  })
+})
+
+it('tells the three kinds of habit apart', () => {
+  expect(habitKind({ type: 'daily', daily: true })).toBe('daily')
+  expect(habitKind({ type: 'weekly', daily: false })).toBe('weekly')
+  expect(habitKind({ type: 'limit', daily: false })).toBe('limit')
+})
+
+it('says how much of a weekly limit is left', () => {
+  expect([0, 1, 2, 3].map(n => limitStatus(n, 2))).toEqual([
+    { label: '2 left', level: 'under' }, { label: '1 left', level: 'under' }, { label: 'At limit', level: 'at' }, { label: '1 over', level: 'over' },
+  ])
 })
