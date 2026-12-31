@@ -184,17 +184,23 @@ export async function updateHabit(id, changes) {
 // ── Habit logs ────────────────────────────────────────────────────────────────
 
 export async function fetchHabitLogs(userId) {
-  const { data, error } = await supabase
-    .from('habit_logs')
-    .select('*')
-    .eq('user_id', userId)
-  if (error) throw error
   const habitChecks = {}
-  ;(data ?? []).forEach(({ habit_id, week_start, day_index }) => {
-    const dateStr = dateFromWeekStartAndDay(week_start, day_index)
-    habitChecks[`${habit_id}_${dateStr}`] = true
-  })
-  return habitChecks
+  // Supabase caps each response, so keep reading until a page comes back empty.
+  for (let from = 0; ;) {
+    const { data, error } = await supabase
+      .from('habit_logs')
+      .select('*')
+      .eq('user_id', userId)
+      .order('habit_id').order('week_start').order('day_index')
+      .range(from, from + 999)
+    if (error) throw error
+    if (data.length === 0) return habitChecks
+    data.forEach(({ habit_id, week_start, day_index }) => {
+      const dateStr = dateFromWeekStartAndDay(week_start, day_index)
+      habitChecks[`${habit_id}_${dateStr}`] = true
+    })
+    from += data.length
+  }
 }
 
 export async function toggleHabitLog(userId, habitId, dateStr, checked) {

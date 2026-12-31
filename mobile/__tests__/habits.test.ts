@@ -4,12 +4,23 @@ import { dateString } from '../lib/format';
 import { blankContent } from '../lib/content';
 import { supabase } from '../lib/supabase';
 jest.mock('../lib/supabase', () => ({ supabase: { from: jest.fn() } }));
+function serveLogs(rows: {habit_id:number;week_start:string;day_index:number}[],cap: number) {
+ const query = { select:()=>query, eq:()=>query, order:()=>query,
+  range:async (from:number,to:number)=>({data:rows.slice(from,Math.min(to+1,from+cap)),error:null}),
+  then:(resolve:(result:unknown)=>void)=>resolve({data:rows.slice(0,cap),error:null}) };
+ jest.mocked(supabase.from).mockReturnValue(query as never);
+}
+test.each([1000,400])('loads every tick when Supabase returns at most %i rows', async cap => {
+ serveLogs(Array.from({length:2500},(_,i)=>({habit_id:i,week_start:'2026-12-28',day_index:3})),cap);
+ const checks=await fetchHabitLogs('owner');
+ expect(Object.keys(checks)).toHaveLength(2500);
+ expect(checks['2499_2026-12-31']).toBe(true);
+});
 test.each([['2026-09-08','2026-09-07',1],['2027-01-01','2026-12-28',4],['2026-03-01','2026-02-23',6]])('writes selected %s using Monday and day index', async (date, monday, index) => {
  const upsert = jest.fn().mockResolvedValue({ error: null }); jest.mocked(supabase.from).mockReturnValue({ upsert } as never);
  await toggleHabitLog('owner',42,date,true);
  expect(upsert).toHaveBeenCalledWith({ user_id:'owner',habit_id:42,week_start:monday,day_index:index,checked:true },{ onConflict:'habit_id,week_start,day_index' });
- const eq = jest.fn().mockResolvedValue({ data:[{habit_id:42,week_start:monday,day_index:index}],error:null });
- jest.mocked(supabase.from).mockReturnValue({ select: () => ({eq}) } as never);
+ serveLogs([{habit_id:42,week_start:monday,day_index:index}],1000);
  expect(await fetchHabitLogs('owner')).toEqual({[`42_${date}`]:true});
 });
 test('weekly goal satisfaction does not manufacture a real check', () => {
