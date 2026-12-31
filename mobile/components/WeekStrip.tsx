@@ -11,7 +11,7 @@ export function WeekStrip({selected,habits,allHabits,checks,posted,onSelect}:{se
  const counts=useMemo(()=>satisfiedCounts(dates,habits,allHabits,checks,posted),[dates,habits,allHabits,checks,posted]);
  const index=dates.indexOf(selected), total=habits.length;
  useEffect(()=>{if(width&&index>=0)scroll.current?.scrollTo({x:Math.max(0,index*(DAY_W+GAP)-width/2+DAY_W/2),animated:true});},[index,width]);
- return <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} decelerationRate="normal" onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{flexGrow:0,marginBottom:15}} contentContainerStyle={styles.strip}>{dates.map((date,i)=><Day key={date} date={date} on={date===selected} pip={counts[i]===total?2:counts[i]?1:0} onSelect={onSelect}/>)}</ScrollView>;
+ return <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} decelerationRate="normal" onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{flexGrow:0,marginBottom:15}} contentContainerStyle={styles.strip}>{dates.map((date,i)=><Day key={date} date={date} on={date===selected} pip={total&&counts[i]===total?2:counts[i]?1:0} onSelect={onSelect}/>)}</ScrollView>;
 }
 const Day=memo(function Day({date,on,pip,onSelect}:{date:string;on:boolean;pip:0|1|2;onSelect:(date:string)=>void}) {
  const d=new Date(date+'T12:00:00');

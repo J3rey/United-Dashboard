@@ -1,5 +1,5 @@
 import { toggleHabitLog, fetchHabitLogs } from '../lib/db';
-import { habitDay, isProtectedHabit, postedDates, satisfiedCounts, weekDates } from '../lib/habits';
+import { dayStreak, habitDay, isProtectedHabit, limitStatus, postedDates, satisfiedCounts, weekDates } from '../lib/habits';
 import { dateString } from '../lib/format';
 import { blankContent } from '../lib/content';
 import { supabase } from '../lib/supabase';
@@ -44,4 +44,18 @@ test('protects Gym, Physical exercise and Post content for one account only', ()
  expect(names.filter(n=>isProtectedHabit(named(n),'jeremiayo@gmail.com'))).toEqual(['Gym x3','Physical exercise','Post content']);
  expect(names.filter(n=>isProtectedHabit(named(n),'someone@example.com'))).toEqual([]);
  expect(names.filter(n=>isProtectedHabit(named(n),undefined))).toEqual([]);
+});
+test('streak survives an unticked today, resets on a missed day and shows past days as they stood', () => {
+ const streak=(days:string[],end:string)=>dayStreak(d=>days.includes(d),end,'2026-12-31'), run=['2026-12-27','2026-12-28','2026-12-29','2026-12-30'];
+ expect(streak(run,'2026-12-31')).toBe(4);
+ expect(streak([...run,'2026-12-31'],'2026-12-31')).toBe(5);
+ expect(streak(['2026-12-28','2026-12-29'],'2026-12-31')).toBe(0);
+ expect(streak(run,'2026-12-28')).toBe(2);
+ expect(streak(['2026-12-27'],'2026-12-28')).toBe(0);
+});
+test('reaching a weekly limit is not a completed goal', () => {
+ const habit={id:1,name:'Desserts',type:'limit' as const,daily:false,goal:2}, checks={'1_2026-12-28':true,'1_2026-12-29':true};
+ expect(habitDay(habit,'2026-12-31',[habit],checks,new Set())).toMatchObject({count:2,goal:2,satisfied:false});
+ expect(satisfiedCounts(['2026-12-31'],[habit],[habit],checks,new Set())).toEqual([0]);
+ expect([1,2,3].map(n=>limitStatus(n,2))).toEqual([{label:'1 left',level:'under'},{label:'At limit',level:'at'},{label:'1 over',level:'over'}]);
 });
